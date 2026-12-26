@@ -32,7 +32,7 @@ export default function FormFacture({ dossier: d, dateRef, modifier }: {
           Date de la facture
           <input className="champ mt-1" type="date" value={date} onChange={(e) => setDate(e.target.value)} />
         </label>
-        <button className="btn-doux h-[42px]" disabled={valeur === null || valeur <= 0 || !date}>Enregistrer</button>
+        <button className="btn-doux" disabled={valeur === null || valeur <= 0 || !date}>Enregistrer</button>
       </div>
     </form>
   );

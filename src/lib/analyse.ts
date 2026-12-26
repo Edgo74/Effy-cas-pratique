@@ -91,7 +91,7 @@ export type Action = { type: TypeAction; raison: string };
 export function actionDuJour(d: Dossier, dateRef: string, coches: string[] = []): Action | null {
   const s = suivi(d, dateRef);
   if (!s) return null;
-  const duree = s.jours === null ? "date de départ absente" : pluriel(s.jours, "jour");
+  const duree = s.jours === null ? "une durée inconnue" : pluriel(s.jours, "jour");
   const depuisContact = d.date_dernier_contact ? joursEntre(d.date_dernier_contact, dateRef) : null;
 
   switch (s.etape.id) {

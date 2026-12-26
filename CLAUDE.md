@@ -3,9 +3,9 @@
 Outil web pour un chargé de projets : où en est chaque dossier, lesquels sont en retard, quoi faire aujourd'hui.
 Les données sont fictives, fournies avec le cas. N'ajouter que des données inventées, jamais de vraies données personnelles.
 
-## Avec qui tu travailles
-Adam. Répondre en français simple et court. Expliquer chaque choix : Adam présente l'outil et doit pouvoir le modifier en direct.
-Pour une modification en direct : la plus petite possible, puis tests et build, puis dire quel fichier a changé et pourquoi.
+## Façon de travailler
+Répondre en français simple et court. Expliquer chaque choix.
+Faire la plus petite modification possible, lancer tests et build, puis dire quel fichier a changé et pourquoi.
 
 ## Commandes
 - `npm install` puis `npm run dev` : http://localhost:3000
@@ -23,13 +23,13 @@ Pour une modification en direct : la plus petite possible, puis tests et build, 
 
 ## Choix
 - Pas de serveur ni de base : le CSV importé reste dans le navigateur (localStorage). Limite : rien n'est partagé entre collègues.
-- Date de référence = date la plus récente du fichier (30/11/2026), sinon tout paraîtrait en retard.
+- Date de référence = date la plus récente du fichier (30/11/2026), sinon tout paraîtrait en retard. Les dates futures sont ignorées.
 - Retard = jours dans l'étape moins le délai normal.
 - Doublons repérés par numéro de dossier, jamais par nom : il y a des homonymes.
 - L'outil n'envoie rien : il prépare la relance, la personne relit et envoie.
 - Fonction principale : le contrôle avant la demande de solde. Dans le fichier, un solde renvoyé prend 88 jours au lieu de 57,5 (9 cas seulement, donc ordre de grandeur).
 
-## Modifications faciles à montrer
+## Réglages courants
 - Relancer après 5 jours : `RELANCER_APRES_JOURS` dans `regles.ts`
 - Appeler dès 3 relances : `APPELER_APRES_RELANCES`
 - Ajouter un point de contrôle : une ligne dans `CONTROLE_SOLDE`

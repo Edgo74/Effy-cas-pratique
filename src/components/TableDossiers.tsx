@@ -7,6 +7,8 @@ import type { Dossier } from "@/lib/types";
 const sansAccent = (s: string) => s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
 const EN_COURS = "__en_cours__";
 const EN_RETARD = "__en_retard__";
+/** Au-delà, le navigateur ralentit : on affiche la suite à la demande. */
+const PAR_PAGE = 100;
 
 export default function TableDossiers({ dossiers, dateRef, ouvrir, exporter }: {
   dossiers: Dossier[];
@@ -16,6 +18,7 @@ export default function TableDossiers({ dossiers, dateRef, ouvrir, exporter }: {
 }) {
   const [cherche, setCherche] = useState("");
   const [filtre, setFiltre] = useState(EN_COURS);
+  const [limite, setLimite] = useState(PAR_PAGE);
 
   const mots = sansAccent(cherche).split(/\s+/).filter(Boolean);
   const lignes = dossiers
@@ -36,10 +39,10 @@ export default function TableDossiers({ dossiers, dateRef, ouvrir, exporter }: {
           aria-label="Chercher un dossier"
           placeholder="Nom, numéro, ville…"
           value={cherche}
-          onChange={(e) => setCherche(e.target.value)}
+          onChange={(e) => { setCherche(e.target.value); setLimite(PAR_PAGE); }}
           className="champ sm:max-w-[240px]"
         />
-        <select aria-label="Étape" value={filtre} onChange={(e) => setFiltre(e.target.value)} className="champ sm:max-w-[250px]">
+        <select aria-label="Étape" value={filtre} onChange={(e) => { setFiltre(e.target.value); setLimite(PAR_PAGE); }} className="champ sm:max-w-[250px]">
           <option value={EN_COURS}>En cours</option>
           <option value={EN_RETARD}>En retard</option>
           {ETAPES.map((e) => <option key={e.id} value={e.statut}>{e.court}</option>)}
@@ -60,7 +63,7 @@ export default function TableDossiers({ dossiers, dateRef, ouvrir, exporter }: {
             </tr>
           </thead>
           <tbody className="divide-y divide-trait">
-            {lignes.map(({ d, s }) => (
+            {lignes.slice(0, limite).map(({ d, s }) => (
               <tr key={d.id_dossier} onClick={() => ouvrir(d.id_dossier)} className="cursor-pointer hover:bg-jaune-pale">
                 <td className="px-4 py-2.5">
                   <button className="text-left font-semibold text-nuit">{d.client}</button>
@@ -84,6 +87,11 @@ export default function TableDossiers({ dossiers, dateRef, ouvrir, exporter }: {
         </table>
         {lignes.length === 0 && <p className="px-4 py-10 text-center">Aucun dossier ne correspond. Changez la recherche ou l&apos;étape.</p>}
       </div>
+      {lignes.length > limite && (
+        <button className="btn-doux mt-4" onClick={() => setLimite(limite + PAR_PAGE)}>
+          Afficher la suite ({lignes.length - limite} de plus)
+        </button>
+      )}
     </>
   );
 }

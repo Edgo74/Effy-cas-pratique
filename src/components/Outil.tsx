@@ -3,7 +3,8 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { actionsGroupees, estActif } from "@/lib/analyse";
 import { dateFr, euros, pluriel } from "@/lib/dates";
-import { decoder, ecrireCsv, lireCsv, type Import } from "@/lib/import";
+import { chercherAnomalies, decoder, ecrireCsv, lireCsv, type Import } from "@/lib/import";
+import { CLE_SAUVEGARDE as CLE } from "@/lib/sauvegarde";
 import type { Dossier } from "@/lib/types";
 import Aujourdhui from "./Aujourdhui";
 import Panneau from "./Panneau";
@@ -16,7 +17,6 @@ type Etat = Import & {
   controles: Record<string, string[]>;
 };
 
-const CLE = "suivi-mpr-v1";
 const SANS_CP = "__sans__";
 const ONGLETS = [
   { id: "jour", nom: "Aujourd'hui" },
@@ -40,7 +40,7 @@ export default function Outil({ csvExemple }: { csvExemple: string }) {
       const garde = localStorage.getItem(CLE);
       if (garde) {
         const lu = JSON.parse(garde) as { etat: Etat; cp: string };
-        if (Array.isArray(lu.etat?.dossiers)) {
+        if (Array.isArray(lu.etat?.dossiers) && lu.etat.lecture && lu.etat.controles && lu.etat.dateRef) {
           setEtat(lu.etat);
           setCp(lu.cp ?? "");
         }
@@ -86,7 +86,8 @@ export default function Outil({ csvExemple }: { csvExemple: string }) {
 
   function modifier(id: string, changement: Partial<Dossier>, texte: string) {
     const avant = etat;
-    garder({ ...etat, dossiers: etat.dossiers.map((d) => (d.id_dossier === id ? { ...d, ...changement } : d)) });
+    const dossiers = etat.dossiers.map((d) => (d.id_dossier === id ? { ...d, ...changement } : d));
+    garder({ ...etat, dossiers, anomalies: chercherAnomalies(dossiers, etat.lecture) });
     setMessage({ texte, avant });
   }
 
@@ -143,7 +144,7 @@ export default function Outil({ csvExemple }: { csvExemple: string }) {
                 aria-label="Chargé de projets"
                 value={cp}
                 onChange={(e) => garder(etat, e.target.value)}
-                className="rounded-lg bg-jaune px-3 py-2 font-semibold text-nuit"
+                className="min-h-11 rounded-lg bg-jaune px-3 py-2 font-semibold text-nuit"
               >
                 <option value="">Toute l&apos;équipe</option>
                 {equipe.map((n) => <option key={n}>{n}</option>)}
@@ -171,7 +172,7 @@ export default function Outil({ csvExemple }: { csvExemple: string }) {
                 key={o.id}
                 onClick={() => setOnglet(o.id)}
                 aria-current={onglet === o.id ? "page" : undefined}
-                className={`whitespace-nowrap border-b-4 pb-3 pt-1 text-[15px] font-semibold ${
+                className={`whitespace-nowrap border-b-4 pb-3 pt-2 text-[15px] font-semibold ${
                   onglet === o.id ? "border-jaune text-white" : "border-transparent text-white/75 hover:text-white"
                 }`}
               >

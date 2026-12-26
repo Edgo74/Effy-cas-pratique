@@ -10,6 +10,16 @@ export type Import = {
   /** Date de l'export : la plus récente trouvée dans le fichier. */
   dateRef: string;
   lignes: number;
+  /** Problèmes vus à la lecture, gardés pour recalculer les anomalies après une modification. */
+  lecture: Lecture;
+};
+
+type Lecture = {
+  doublonsExacts: string[];
+  doublonsDifferents: string[];
+  illisibles: string[];
+  futures: string[];
+  sansNumero: number[];
 };
 
 /** Sans ces colonnes, l'outil ne peut rien calculer. */
@@ -45,15 +55,16 @@ export function lireDate(brut: string): string | null {
   return new Date(t).toISOString().slice(0, 10) === iso ? iso : null;
 }
 
-/** Accepte 1234.56, 1234,56 et 1 234,56 €. */
+/** Accepte 1234.56, 1234,56, 1 234,56 € et 1.234,56. */
 export function lireMontant(brut: string): number | null {
-  const v = brut.replace(/[\s\u00a0\u202f€]/g, "").replace(",", ".");
+  const net = brut.replace(/[\s\u00a0\u202f€]/g, "");
+  const v = net.includes(",") ? net.replace(/\./g, "").replace(",", ".") : net;
   if (!v) return null;
   const n = Number(v);
   return Number.isFinite(n) ? n : null;
 }
 
-export function lireCsv(texte: string): Import {
+export function lireCsv(texte: string, aujourdhui = new Date().toISOString().slice(0, 10)): Import {
   const { data, meta } = Papa.parse<Record<string, string>>(texte.replace(/^\uFEFF/, ""), {
     header: true,
     skipEmptyLines: "greedy",
@@ -71,7 +82,8 @@ export function lireCsv(texte: string): Import {
   const doublonsDifferents = new Set<string>();
 
   data.forEach((ligne, i) => {
-    const t = (c: string) => (ligne[c] ?? "").trim();
+    // L'export protège les cellules qui commencent par = + - @ avec une apostrophe : on la retire.
+    const t = (c: string) => (ligne[c] ?? "").trim().replace(/^'(?=[=+\-@])/, "");
     const id = t("id_dossier");
     if (!id) {
       sansNumero.push(i + 2);
@@ -123,27 +135,31 @@ export function lireCsv(texte: string): Import {
   const dossiers = [...parId.values()];
   if (!dossiers.length) throw new Error("Ce fichier ne contient aucun dossier.");
 
+  // Une date future (rendez-vous à venir ou faute de frappe) ne doit pas décaler tous les retards.
+  const datesDe = (d: Dossier) => [...COLONNES_DATE.map((c) => d[c]), d.date_dernier_contact];
   const dateRef = dossiers
-    .flatMap((d) => [...COLONNES_DATE.map((c) => d[c]), d.date_dernier_contact])
-    .reduce((max, v) => (v > max ? v : max), "");
+    .flatMap(datesDe)
+    .filter((v) => v <= aujourdhui)
+    .reduce((max, v) => (v > max ? v : max), "") || aujourdhui;
+
+  const lecture: Lecture = {
+    doublonsExacts: [...doublonsExacts],
+    doublonsDifferents: [...doublonsDifferents],
+    illisibles: [...illisibles],
+    futures: dossiers.filter((d) => datesDe({ ...d, date_rdv_france_renov: "" }).some((v) => v > aujourdhui)).map((d) => d.id_dossier),
+    sansNumero,
+  };
 
   return {
     dossiers,
     dateRef,
     lignes: data.length,
-    anomalies: chercherAnomalies(dossiers, {
-      doublonsExacts: [...doublonsExacts],
-      doublonsDifferents: [...doublonsDifferents],
-      illisibles: [...illisibles],
-      sansNumero,
-    }),
+    anomalies: chercherAnomalies(dossiers, lecture),
+    lecture,
   };
 }
 
-function chercherAnomalies(
-  dossiers: Dossier[],
-  lecture: { doublonsExacts: string[]; doublonsDifferents: string[]; illisibles: string[]; sansNumero: number[] },
-): Anomalie[] {
+export function chercherAnomalies(dossiers: Dossier[], lecture: Lecture): Anomalie[] {
   const ids = (test: (d: Dossier) => boolean) => dossiers.filter(test).map((d) => d.id_dossier);
   const connus = [STATUT_SOLDE, ...ETAPES.map((e) => e.statut)];
 
@@ -154,6 +170,7 @@ function chercherAnomalies(
     { niveau: "corrige", titre: "Lignes en double", explication: "Lignes identiques : une seule est gardée.", dossiers: lecture.doublonsExacts },
     { niveau: "a_traiter", titre: "Même numéro, contenu différent", explication: "La ligne avec l'échange le plus récent est gardée. Vérifiez dans le CRM.", dossiers: lecture.doublonsDifferents },
     { niveau: "a_traiter", titre: "Date ou montant illisible", explication: "La valeur est ignorée. Corrigez-la dans le CRM.", dossiers: lecture.illisibles },
+    { niveau: "a_traiter", titre: "Date dans le futur", explication: "Sans doute une faute de frappe. Elle n'est pas utilisée comme date de l'export.", dossiers: lecture.futures },
     { niveau: "a_traiter", titre: "Statut inconnu", explication: "Ces dossiers n'apparaissent pas dans les actions du jour.", dossiers: ids((d) => !connus.includes(d.statut)) },
     { niveau: "a_traiter", titre: "Facture différente du devis", explication: "Cause de 25 % des retours de l'Anah. Dossiers non soldés seulement.", dossiers: ids((d) => estActif(d) && ecartFacture(d) !== null) },
     { niveau: "a_traiter", titre: "Chantier terminé sans facture", explication: "Le solde ne peut pas être demandé.", dossiers: ids((d) => estActif(d) && !!d.date_fin_travaux && (!d.date_facture || d.montant_facture_ttc === null)) },

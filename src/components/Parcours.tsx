@@ -7,6 +7,8 @@ const HAUTEUR = 210;
 const POINT = 15;
 /** En haut du graphique : 3 fois le délai normal ou plus. */
 const MAX = 3;
+/** Points dessinés par étape au maximum : les dossiers qui attendent le plus passent en premier. */
+const POINTS_MAX = 60;
 const y = (ratio: number) => (Math.min(ratio, MAX) / MAX) * (HAUTEUR - POINT);
 
 /** Range les points côte à côte quand ils sont à la même hauteur. */
@@ -30,6 +32,10 @@ export default function Parcours({ dossiers, dateRef, ouvrir }: { dossiers: Doss
     return s ? [{ d, s }] : [];
   });
   const enRetard = actifs.filter((a) => a.s.retard > 0).length;
+  const parEtape = ETAPES.map((e) => ({
+    e,
+    tous: actifs.filter((a) => a.s.etape.id === e.id).sort((a, b) => (b.s.jours ?? 0) - (a.s.jours ?? 0)),
+  }));
   const ligne = y(1) + POINT / 2;
 
   return (
@@ -41,10 +47,10 @@ export default function Parcours({ dossiers, dateRef, ouvrir }: { dossiers: Doss
             <div className="absolute inset-x-0 border-t-2 border-nuit" style={{ bottom: ligne }} aria-hidden />
             <p className="absolute left-4 top-2 text-sm font-semibold text-nuit">En retard ({enRetard})</p>
             <p className="absolute left-4 text-sm text-sourdine" style={{ bottom: ligne - 24 }}>Délai normal</p>
-            {ETAPES.map((e) => (
+            {parEtape.map(({ e, tous }) => (
               <div key={e.id} className="relative">
                 {placer(
-                  actifs.filter((a) => a.s.etape.id === e.id).map((a) => ({ ...a, bas: y(Math.max(0, a.s.jours ?? 0) / e.delai) })),
+                  tous.slice(0, POINTS_MAX).map((a) => ({ ...a, bas: y(Math.max(0, a.s.jours ?? 0) / e.delai) })),
                 ).map(({ d, s, bas, x }) => (
                   <button
                     key={d.id_dossier}
@@ -63,11 +69,11 @@ export default function Parcours({ dossiers, dateRef, ouvrir }: { dossiers: Doss
             ))}
           </div>
           <div className="grid grid-cols-8 border-t border-trait py-3 pl-[104px] pr-3 text-center">
-            {ETAPES.map((e) => (
+            {parEtape.map(({ e, tous }) => (
               <div key={e.id} className="px-1">
                 <p className="text-[15px] font-semibold leading-tight text-nuit">{e.court}</p>
                 <p className="mt-0.5 text-sm text-sourdine">
-                  {pluriel(actifs.filter((a) => a.s.etape.id === e.id).length, "dossier")}<br />délai {e.delai} j
+                  {pluriel(tous.length, "dossier")}<br />délai {e.delai} j
                 </p>
               </div>
             ))}
@@ -76,6 +82,7 @@ export default function Parcours({ dossiers, dateRef, ouvrir }: { dossiers: Doss
       </div>
       <p className="mt-2 text-sm text-sourdine">
         Un point = un dossier. Plus il est haut, plus il attend. Le délai normal est la médiane constatée pour chaque étape.
+        {parEtape.some(({ tous }) => tous.length > POINTS_MAX) && ` Le graphique montre les ${POINTS_MAX} dossiers les plus anciens de chaque étape.`}
       </p>
     </section>
   );

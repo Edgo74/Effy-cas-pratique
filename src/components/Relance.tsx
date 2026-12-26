@@ -26,7 +26,7 @@ export default function Relance({ dossier: d, envoyee }: { dossier: Dossier; env
             key={c}
             aria-pressed={canal === c}
             onClick={() => { setCanal(c); setCopie("non"); }}
-            className={`border-b-2 pb-1 text-[15px] font-semibold ${canal === c ? "border-nuit text-nuit" : "border-transparent text-sourdine"}`}
+            className={`min-h-11 border-b-2 px-1 text-[15px] font-semibold ${canal === c ? "border-nuit text-nuit" : "border-transparent text-sourdine"}`}
           >
             {c === "email" ? "E-mail" : "SMS"}
           </button>

@@ -8,6 +8,9 @@ const NIVEAUX: { id: Anomalie["niveau"]; titre: string }[] = [
   { id: "info", titre: "À savoir" },
 ];
 
+/** Numéros affichés par anomalie, pour rester lisible et rapide sur un gros fichier. */
+const NUMEROS_MAX = 60;
+
 export default function QualiteFichier({ etat, ouvrir, recharger }: {
   etat: Import & { nomFichier: string };
   ouvrir: (id: string) => void;
@@ -42,11 +45,12 @@ export default function QualiteFichier({ etat, ouvrir, recharger }: {
                     <p className="text-[15px]">{a.explication}</p>
                   </div>
                   <div className="flex flex-wrap content-start gap-x-4 gap-y-1">
-                    {a.dossiers.map((d) => (
-                      <button key={d} onClick={() => ouvrir(d)} className="text-[15px] text-nuit underline decoration-[#a9a9c0] underline-offset-4 hover:decoration-nuit">
+                    {a.dossiers.slice(0, NUMEROS_MAX).map((d) => (
+                      <button key={d} onClick={() => ouvrir(d)} className="text-[15px] text-nuit min-h-8 underline decoration-[#a9a9c0] underline-offset-4 hover:decoration-nuit">
                         {d}
                       </button>
                     ))}
+                    {a.dossiers.length > NUMEROS_MAX && <span className="py-1 text-[15px]">et {a.dossiers.length - NUMEROS_MAX} autres</span>}
                   </div>
                 </li>
               ))}
