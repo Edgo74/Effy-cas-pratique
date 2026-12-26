@@ -1,0 +1,50 @@
+@import "tailwindcss";
+
+@theme {
+  --color-nuit: #171735;
+  --color-encre: #2b2b4d;
+  --color-sourdine: #62627f;
+  --color-trait: #dcdce8;
+  --color-fond: #f4f4f9;
+  --color-jaune: #fff064;
+  --color-jaune-pale: #fffbd1;
+  --color-retard: #c8321c;
+  --color-retard-pale: #fdebe7;
+  --color-ok: #17734a;
+  --color-ok-pale: #e3f4eb;
+  --font-sans: var(--font-figtree), ui-sans-serif, system-ui, sans-serif;
+}
+
+:root { color-scheme: light; }
+
+body {
+  background: var(--color-fond);
+  color: var(--color-encre);
+  font-variant-numeric: tabular-nums;
+}
+
+button, select, summary, label { cursor: pointer; }
+button:disabled { cursor: not-allowed; }
+:focus-visible { outline: 3px solid #5b5bd6; outline-offset: 2px; }
+
+@layer components {
+  .btn, .btn-fort, .btn-doux { @apply inline-flex items-center justify-center rounded-lg px-4 py-2 text-[15px] font-semibold transition-colors; }
+  .btn-fort { @apply bg-nuit text-white hover:bg-encre disabled:bg-trait disabled:text-sourdine; }
+  .btn-doux { @apply border border-trait bg-white text-nuit hover:border-nuit; }
+  .champ { @apply w-full rounded-lg border border-[#a9a9c0] bg-white px-3 py-2 text-[15px] text-nuit; }
+}
+
+dialog.panneau {
+  position: fixed;
+  inset: 0 0 0 auto;
+  margin: 0;
+  width: min(620px, 100vw);
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  color: inherit;
+}
+dialog.panneau::backdrop { background: rgb(23 23 53 / 0.45); }
+dialog.panneau[open] { animation: entrer 180ms ease-out; }
+@keyframes entrer { from { transform: translateX(32px); } }
+@media (prefers-reduced-motion: reduce) { dialog.panneau[open] { animation: none; } }

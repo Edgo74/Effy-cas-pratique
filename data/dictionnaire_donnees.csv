@@ -1,0 +1,33 @@
+colonne;description
+id_dossier;Identifiant unique du dossier
+client;Nom du client (fictif)
+email;Email du client (fictif)
+telephone;Téléphone du client (fictif)
+ville;Ville du chantier
+code_postal;Code postal du chantier
+travaux;Bouquet de travaux de la rénovation d'ampleur
+charge_de_projets;Chargé de projets responsable du dossier
+sous_traitant;Entreprise qui réalise les travaux
+statut;Étape actuelle du dossier dans le parcours
+date_signature;Signature définitive du devis par le client
+date_dossier_complet;Date à laquelle toutes les pièces du client ont été reçues
+date_rdv_france_renov;Rendez-vous France Rénov' réalisé
+date_depot_anah;Dépôt du dossier sur la plateforme de l'Anah
+date_demande_complements;L'Anah demande des pièces complémentaires
+motif_complements;Motif de la demande de compléments
+date_reponse_complements;Compléments renvoyés à l'Anah
+date_accord_anah;Accord de l'Anah (le chantier peut démarrer)
+date_debut_travaux;Début du chantier
+date_fin_travaux;Fin du chantier
+date_facture;Émission de la facture
+date_demande_solde;Demande de versement du solde déposée à l'Anah
+date_renvoi_solde;L'Anah renvoie la demande de solde
+motif_renvoi_solde;Motif du renvoi de la demande de solde
+date_renvoi_corrige;Demande de solde corrigée et renvoyée
+date_versement_solde;Versement du solde par l'Anah
+montant_devis_ttc;Montant du devis signé (€ TTC)
+montant_facture_ttc;Montant de la facture (€ TTC)
+montant_mpr_prevu;Montant MaPrimeRénov' prévu (€)
+pieces_manquantes;Pièces encore attendues, séparées par des points-virgules
+nb_relances_client;Nombre de relances envoyées au client
+date_dernier_contact;Dernier échange avec le client
