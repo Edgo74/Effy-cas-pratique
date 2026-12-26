@@ -1,10 +1,12 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { actionDuJour, controleAutoSolde, ecartFacture, resteAControler, suivi } from "@/lib/analyse";
 import { dateFr, euros, joursEntre, pluriel } from "@/lib/dates";
+import { factureAEnregistrer, verdictsDepot, verdictsSolde } from "@/lib/lecture";
 import { ACTIONS, CONTROLE_DEPOT, CONTROLE_SOLDE, ECART_JUSTIFIE, ETAPES, type IdEtape } from "@/lib/regles";
 import type { ColonneDate, Dossier } from "@/lib/types";
 import Controle from "./Controle";
 import FormFacture from "./FormFacture";
+import LecturePieces, { type Piece } from "./LecturePieces";
 import Relance from "./Relance";
 
 const ETAPES_DATEES: [ColonneDate, string][] = [
@@ -33,7 +35,7 @@ type Props = {
   equipe: string[];
   fermer: () => void;
   modifier: (changement: Partial<Dossier>, message: string) => void;
-  cocher: (point: string) => void;
+  cocher: (points: string[]) => void;
   message: string | null;
   annuler: (() => void) | null;
 };
@@ -50,6 +52,13 @@ export default function Panneau({ dossier: d, dateRef, coches, equipe, fermer, m
   const etape = s?.etape.id;
   const auto = controleAutoSolde(d, coches);
   const ecart = ecartFacture(d);
+
+  const [pieces, setPieces] = useState<Piece[]>([]);
+  const lectures = pieces.flatMap((p) => (p.lecture ? [p.lecture] : []));
+  const lues = lectures.length > 0 && pieces.every((p) => p.lecture || p.erreur);
+  const avis = !lues ? null : etape === "solde" ? verdictsSolde(d, lectures) : verdictsDepot(d, lectures);
+  const facture = lues ? factureAEnregistrer(d, lectures) : null;
+
   const dates = ETAPES_DATEES.filter(([c]) => d[c]);
 
   return (
@@ -88,11 +97,17 @@ export default function Panneau({ dossier: d, dateRef, coches, equipe, fermer, m
             <section>
               <h3 className="text-lg font-bold text-nuit">Contrôle avant la demande de solde</h3>
               <p className="mb-3 text-[15px]">Une demande renvoyée par l&apos;Anah coûte environ 30 jours de plus.</p>
-              <Controle auto={auto} manuels={CONTROLE_SOLDE} coches={coches} cocher={cocher} />
+              <LecturePieces dossier={d.id_dossier} pieces={pieces} setPieces={setPieces} avis={avis} />
+              <Controle auto={auto} manuels={CONTROLE_SOLDE} coches={coches} cocher={cocher} avis={avis} />
+              {facture && (
+                <button className="btn-doux mt-3" onClick={() => modifier(facture, "Facture enregistrée")}>
+                  Enregistrer la facture lue : {euros(facture.montant_facture_ttc, 2)}, {dateFr(facture.date_facture)}
+                </button>
+              )}
               {auto.some((p) => !p.ok) && <FormFacture dossier={d} dateRef={dateRef} modifier={modifier} />}
               {ecart !== null && (
                 <label className="mt-3 flex items-start gap-3 text-[15px]">
-                  <input type="checkbox" className="mt-1 size-4" checked={coches.includes(ECART_JUSTIFIE)} onChange={() => cocher(ECART_JUSTIFIE)} />
+                  <input type="checkbox" className="mt-1 size-4" checked={coches.includes(ECART_JUSTIFIE)} onChange={() => cocher([ECART_JUSTIFIE])} />
                   L&apos;écart est normal : un avenant signé l&apos;explique et sera joint à la demande
                 </label>
               )}
@@ -107,7 +122,8 @@ export default function Panneau({ dossier: d, dateRef, coches, equipe, fermer, m
           {etape === "depot" && (
             <section>
               <h3 className="mb-3 text-lg font-bold text-nuit">Contrôle avant le dépôt</h3>
-              <Controle auto={[]} manuels={CONTROLE_DEPOT} coches={coches} cocher={cocher} />
+              <LecturePieces dossier={d.id_dossier} pieces={pieces} setPieces={setPieces} avis={avis} />
+              <Controle auto={[]} manuels={CONTROLE_DEPOT} coches={coches} cocher={cocher} avis={avis} />
               <Valider
                 reste={resteAControler([], CONTROLE_DEPOT, coches)}
                 libelle="J'ai déposé le dossier à l'Anah"

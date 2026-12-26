@@ -34,7 +34,7 @@ export default function Outil({ csvExemple }: { csvExemple: string }) {
   const [glisse, setGlisse] = useState(false);
   const fichier = useRef<HTMLInputElement>(null);
 
-  // Le travail en cours reste dans ce navigateur : rien n'est envoyé à un serveur.
+  // Le travail en cours reste dans ce navigateur. Seuls les documents soumis à la lecture par IA en sortent (LecturePieces.tsx).
   useEffect(() => {
     try {
       const garde = localStorage.getItem(CLE);
@@ -91,9 +91,10 @@ export default function Outil({ csvExemple }: { csvExemple: string }) {
     setMessage({ texte, avant });
   }
 
-  function cocher(id: string, point: string) {
+  /** Inverse l'état des cases données. */
+  function cocher(id: string, points: string[]) {
     const liste = etat.controles[id] ?? [];
-    const suite = liste.includes(point) ? liste.filter((p) => p !== point) : [...liste, point];
+    const suite = [...liste.filter((p) => !points.includes(p)), ...points.filter((p) => !liste.includes(p))];
     garder({ ...etat, controles: { ...etat.controles, [id]: suite } });
   }
 

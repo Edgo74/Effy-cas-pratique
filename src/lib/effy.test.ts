@@ -2,7 +2,10 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { actionDuJour, actionsGroupees, controleAutoSolde, ecartFacture, estActif, resteAControler, suivi } from "./analyse";
 import { chercherAnomalies, decoder, ecrireCsv, lireCsv, lireDate, lireMontant } from "./import";
-import { CONTROLE_SOLDE, ECART_JUSTIFIE } from "./regles";
+import { factureAEnregistrer, verdictsDepot, verdictsSolde, type LecturePiece } from "./lecture";
+import enregistrees from "./lectures-enregistrees.json";
+import { LOTS_EXEMPLE } from "./pieces-exemple";
+import { CONTROLE_DEPOT, CONTROLE_SOLDE, ECART_JUSTIFIE } from "./regles";
 import { emailRelance, emailValide } from "./relance";
 
 const texte = readFileSync("data/dossiers_mpr.csv", "utf8");
@@ -199,4 +202,43 @@ it("chaque groupe va du plus en retard au moins en retard, sans groupe vide", ()
     const cles = lignes.map((l) => l.suivi.retard * 10_000 + (l.suivi.jours ?? 0));
     expect(cles).toEqual([...cles].sort((a, b) => b - a));
   }
+});
+
+describe("pièces lues par l'IA (vraies lectures enregistrées)", () => {
+  const lot = (id: string, n: number) => LOTS_EXEMPLE[id][n].fichiers.map((f) => (enregistrees as Record<string, unknown>)[f] as LecturePiece);
+  const etats = (v: Record<string, { etat: string }>) => Object.values(v).map((x) => x.etat);
+  const julien = dossier("MPR-2026-0201");
+  const sylvie = dossier("MPR-2026-0106");
+
+  it("rend un avis pour chaque case", () => {
+    expect(Object.keys(verdictsSolde(julien, []))).toEqual(CONTROLE_SOLDE.map((p) => p.id));
+    expect(Object.keys(verdictsDepot(sylvie, []))).toEqual(CONTROLE_DEPOT.map((p) => p.id));
+    expect(etats(verdictsSolde(julien, []))).toEqual(Array(4).fill("a_verifier"));
+  });
+  it("solde : trouve le mauvais matériel, l'avis flou et le mandat non signé", () => {
+    const v = verdictsSolde(julien, lot("MPR-2026-0201", 0));
+    expect(etats(v)).toEqual(["conforme", "probleme", "probleme", "probleme"]);
+    expect(v.solde_materiel.texte).toBe("Sur le devis seulement : CAL-AW-11. Sur la facture seulement : CAL-AW-08, DEP-01.");
+    expect(v.solde_identite.texte).toMatch(/illisible/);
+    expect(factureAEnregistrer(julien, lot("MPR-2026-0201", 0))).toBeNull();
+  });
+  it("solde : pièces corrigées conformes, et la nouvelle facture est proposée", () => {
+    const l = lot("MPR-2026-0201", 1);
+    expect(etats(verdictsSolde(julien, l))).toEqual(Array(4).fill("conforme"));
+    expect(factureAEnregistrer(julien, l)).toEqual({ montant_facture_ttc: 54055.74, date_facture: "2026-11-20" });
+  });
+  it("dépôt : trouve l'adresse différente et le mandat incomplet, puis valide les pièces corrigées", () => {
+    expect(etats(verdictsDepot(sylvie, lot("MPR-2026-0106", 0)))).toEqual(["a_verifier", "conforme", "probleme", "probleme"]);
+    expect(etats(verdictsDepot(sylvie, lot("MPR-2026-0106", 1)))).toEqual(["a_verifier", "conforme", "conforme", "conforme"]);
+  });
+  it("accepte nom inversé, accents et abréviations, refuse un autre client", () => {
+    const l = lot("MPR-2026-0201", 1).map((x) => (x.type === "avis_imposition" ? { ...x, nom: "SIMON Julien", rue: x.rue!.toUpperCase() } : x));
+    expect(verdictsSolde(julien, l).solde_identite.etat).toBe("conforme");
+    expect(verdictsSolde({ ...julien, client: "Paul Martin" }, l).solde_identite.etat).toBe("probleme");
+    expect(factureAEnregistrer({ ...julien, client: "Paul Martin" }, l)).toBeNull();
+  });
+  it("ne conclut pas quand une référence n'a pas été lue", () => {
+    const l = lot("MPR-2026-0201", 1).map((x) => (x.type === "facture" ? { ...x, materiel: x.materiel.map((m) => ({ ...m, reference: null })) } : x));
+    expect(verdictsSolde(julien, l).solde_materiel.etat).toBe("a_verifier");
+  });
 });
