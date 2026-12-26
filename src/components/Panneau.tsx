@@ -75,7 +75,7 @@ export default function Panneau({ dossier: d, dateRef, coches, equipe, fermer, m
               {action ? ACTIONS.find((a) => a.type === action.type)!.titre : "Rien à faire aujourd'hui"}
             </p>
             <p className="mt-0.5 text-[15px]">
-              {action?.raison ?? (s ? `On attend : ${s.etape.attend.toLowerCase()}.` : `Statut : ${d.statut}.`)}
+              {action?.raison ?? (s ? `On attend : ${s.etape.attend}.` : `Statut : ${d.statut}.`)}
             </p>
             {s && s.jours !== null && (
               <p className={`mt-1 text-[15px] font-semibold ${s.retard ? "text-retard" : "text-ok"}`}>
