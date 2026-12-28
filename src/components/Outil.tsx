@@ -15,6 +15,8 @@ type Etat = Import & {
   nomFichier: string;
   /** Cases cochées à la main, par numéro de dossier. */
   controles: Record<string, string[]>;
+  /** Étapes validées ici, par numéro de dossier, avec les valeurs d'avant pour pouvoir revenir en arrière. */
+  etapes?: Record<string, { texte: string; avant: Partial<Dossier> }[]>;
 };
 
 const SANS_CP = "__sans__";
@@ -87,8 +89,25 @@ export default function Outil({ csvExemple }: { csvExemple: string }) {
   function modifier(id: string, changement: Partial<Dossier>, texte: string) {
     const avant = etat;
     const dossiers = etat.dossiers.map((d) => (d.id_dossier === id ? { ...d, ...changement } : d));
-    garder({ ...etat, dossiers, anomalies: chercherAnomalies(dossiers, etat.lecture) });
+    const etapes = { ...etat.etapes };
+    if (changement.statut || changement.date_renvoi_corrige) {
+      const ancien = etat.dossiers.find((d) => d.id_dossier === id)!;
+      const valeurs = Object.fromEntries(Object.keys(changement).map((c) => [c, ancien[c as keyof Dossier]])) as Partial<Dossier>;
+      etapes[id] = [...(etapes[id] ?? []), { texte, avant: valeurs }];
+    }
+    garder({ ...etat, dossiers, etapes, anomalies: chercherAnomalies(dossiers, etat.lecture) });
     setMessage({ texte, avant });
+  }
+
+  /** Remet le dossier à l'étape d'avant, même longtemps après. Les autres changements sont gardés. */
+  function annulerEtape(id: string) {
+    const derniere = etat.etapes?.[id]?.at(-1);
+    if (!derniere) return;
+    const dossiers = etat.dossiers.map((d) => (d.id_dossier === id ? { ...d, ...derniere.avant } : d));
+    const etapes = { ...etat.etapes, [id]: etat.etapes![id].slice(0, -1) };
+    const avant = etat;
+    garder({ ...etat, dossiers, etapes, anomalies: chercherAnomalies(dossiers, etat.lecture) });
+    setMessage({ texte: "Étape annulée", avant });
   }
 
   /** Inverse l'état des cases données. */
@@ -116,6 +135,7 @@ export default function Outil({ csvExemple }: { csvExemple: string }) {
   );
   const groupes = useMemo(() => actionsGroupees(visibles, etat.dateRef, etat.controles), [visibles, etat.dateRef, etat.controles]);
   const nbActions = groupes.reduce((n, g) => n + g.lignes.length, 0);
+  const nbRetards = groupes.flatMap((g) => g.lignes).filter((l) => l.suivi.retard > 0).length;
   const soldes = groupes.filter((g) => g.type === "demander_solde" || g.type === "corriger_solde").flatMap((g) => g.lignes);
   const montantSoldes = soldes.reduce((n, l) => n + (l.dossier.montant_mpr_prevu ?? 0), 0);
   const dossierOuvert = etat.dossiers.find((d) => d.id_dossier === ouvert);
@@ -190,7 +210,7 @@ export default function Outil({ csvExemple }: { csvExemple: string }) {
             <h1 className="text-3xl font-bold leading-tight text-nuit sm:text-[2.1rem]">
               {nbActions === 0
                 ? "Rien à faire aujourd'hui sur ces dossiers"
-                : `${pluriel(nbActions, "dossier")} à faire avancer aujourd'hui`}
+                : `${pluriel(nbActions, "dossier")} à faire avancer aujourd'hui${nbRetards ? `, dont ${nbRetards} en retard` : ""}`}
             </h1>
             <p className="mt-2 max-w-[70ch] text-[17px]">
               {soldes.length > 0
@@ -224,6 +244,8 @@ export default function Outil({ csvExemple }: { csvExemple: string }) {
           equipe={equipe}
           fermer={() => setOuvert(null)}
           modifier={(c, t) => modifier(dossierOuvert.id_dossier, c, t)}
+          derniereEtape={etat.etapes?.[dossierOuvert.id_dossier]?.at(-1)?.texte ?? null}
+          annulerEtape={() => annulerEtape(dossierOuvert.id_dossier)}
           cocher={(p) => cocher(dossierOuvert.id_dossier, p)}
           message={message && !message.erreur ? message.texte : null}
           annuler={message?.avant ? () => { garder(message.avant!); setMessage(null); } : null}

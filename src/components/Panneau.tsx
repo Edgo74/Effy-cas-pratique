@@ -36,11 +36,14 @@ type Props = {
   fermer: () => void;
   modifier: (changement: Partial<Dossier>, message: string) => void;
   cocher: (points: string[]) => void;
+  /** Dernière étape validée dans l'outil, si elle peut être annulée. */
+  derniereEtape: string | null;
+  annulerEtape: () => void;
   message: string | null;
   annuler: (() => void) | null;
 };
 
-export default function Panneau({ dossier: d, dateRef, coches, equipe, fermer, modifier, cocher, message, annuler }: Props) {
+export default function Panneau({ dossier: d, dateRef, coches, equipe, fermer, modifier, cocher, derniereEtape, annulerEtape, message, annuler }: Props) {
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     const dialogue = ref.current;
@@ -90,6 +93,12 @@ export default function Panneau({ dossier: d, dateRef, coches, equipe, fermer, m
               <p className={`mt-1 text-[15px] font-semibold ${s.retard ? "text-retard" : "text-ok"}`}>
                 {s.etape.court} : {pluriel(s.jours, "jour")} sur {s.etape.delai}{s.retard > 0 && `, ${s.retard} de retard`}
               </p>
+            )}
+            {derniereEtape && (
+              <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 text-[15px]">
+                <span>Dernière étape : {derniereEtape}</span>
+                <button className="btn-doux" onClick={annulerEtape}>Annuler cette étape</button>
+              </div>
             )}
           </section>
 
