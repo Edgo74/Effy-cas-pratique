@@ -42,7 +42,7 @@ export const STATUT_SOLDE = "Soldé";
 export const RELANCER_APRES_JOURS = 7;
 
 /** À partir de ce nombre de relances, écrire ne suffit plus : l'outil propose d'appeler. */
-export const APPELER_APRES_RELANCES = 3;
+export const APPELER_APRES_RELANCES = 4;
 
 /** Après une réponse à l'Anah, on attend ce nombre de jours avant de vérifier le portail. */
 export const VERIFIER_ANAH_APRES_REPONSE_JOURS = 15;
