@@ -36,7 +36,7 @@ type Props = {
   fermer: () => void;
   modifier: (changement: Partial<Dossier>, message: string) => void;
   cocher: (points: string[]) => void;
-  /** Dernière étape validée dans l'outil, si elle peut être annulée. */
+  /** Dernière action faite dans l'outil, si elle peut être annulée. */
   derniereEtape: string | null;
   annulerEtape: () => void;
   message: string | null;
@@ -96,8 +96,8 @@ export default function Panneau({ dossier: d, dateRef, coches, equipe, fermer, m
             )}
             {derniereEtape && (
               <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 text-[15px]">
-                <span>Dernière étape : {derniereEtape}</span>
-                <button className="btn-doux" onClick={annulerEtape}>Annuler cette étape</button>
+                <span>Dernière action : {derniereEtape}</span>
+                <button className="btn-doux" onClick={annulerEtape}>Annuler cette action</button>
               </div>
             )}
           </section>
@@ -113,7 +113,7 @@ export default function Panneau({ dossier: d, dateRef, coches, equipe, fermer, m
                   Enregistrer la facture lue : {euros(facture.montant_facture_ttc, 2)}, {dateFr(facture.date_facture)}
                 </button>
               )}
-              {auto.some((p) => !p.ok) && <FormFacture dossier={d} dateRef={dateRef} modifier={modifier} />}
+              {auto.some((p) => !p.ok) && <FormFacture dossier={d} dateRef={dateRef} bloquants={auto.filter((p) => !p.ok)} modifier={modifier} />}
               {ecart !== null && (
                 <label className="mt-3 flex items-start gap-3 text-[15px]">
                   <input type="checkbox" className="mt-1 size-4" checked={coches.includes(ECART_JUSTIFIE)} onChange={() => cocher([ECART_JUSTIFIE])} />

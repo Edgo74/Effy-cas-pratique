@@ -138,8 +138,11 @@ export default function LecturePieces({ dossier, pieces, setPieces, avis }: {
           }}
         />
       </div>
-      <p className="mt-2 text-sm text-sourdine">
-        Documents inventés seulement : ils sont envoyés à OpenAI pour la lecture. L&apos;outil n&apos;en garde aucune copie.
+      <p className="mt-3 text-[15px] font-medium text-nuit">
+        {lots.length > 0 && "Documents inventés pour la démo. "}L&apos;outil lit les pièces, il ne les modifie jamais.
+      </p>
+      <p className="mt-1 text-sm text-sourdine">
+        N&apos;ajoutez aucun vrai document personnel : les pièces sont envoyées à OpenAI pour la lecture. L&apos;outil n&apos;en garde aucune copie.
       </p>
 
       <p role="status" className="sr-only">

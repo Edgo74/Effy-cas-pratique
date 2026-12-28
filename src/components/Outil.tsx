@@ -15,7 +15,7 @@ type Etat = Import & {
   nomFichier: string;
   /** Cases cochées à la main, par numéro de dossier. */
   controles: Record<string, string[]>;
-  /** Étapes validées ici, par numéro de dossier, avec les valeurs d'avant pour pouvoir revenir en arrière. */
+  /** Actions faites ici (étape, pièce, facture, relance, attribution), par numéro de dossier, avec les valeurs d'avant pour pouvoir revenir en arrière. */
   etapes?: Record<string, { texte: string; avant: Partial<Dossier> }[]>;
 };
 
@@ -89,17 +89,14 @@ export default function Outil({ csvExemple }: { csvExemple: string }) {
   function modifier(id: string, changement: Partial<Dossier>, texte: string) {
     const avant = etat;
     const dossiers = etat.dossiers.map((d) => (d.id_dossier === id ? { ...d, ...changement } : d));
-    const etapes = { ...etat.etapes };
-    if (changement.statut || changement.date_renvoi_corrige) {
-      const ancien = etat.dossiers.find((d) => d.id_dossier === id)!;
-      const valeurs = Object.fromEntries(Object.keys(changement).map((c) => [c, ancien[c as keyof Dossier]])) as Partial<Dossier>;
-      etapes[id] = [...(etapes[id] ?? []), { texte, avant: valeurs }];
-    }
+    const ancien = etat.dossiers.find((d) => d.id_dossier === id)!;
+    const valeurs = Object.fromEntries(Object.keys(changement).map((c) => [c, ancien[c as keyof Dossier]])) as Partial<Dossier>;
+    const etapes = { ...etat.etapes, [id]: [...(etat.etapes?.[id] ?? []), { texte, avant: valeurs }] };
     garder({ ...etat, dossiers, etapes, anomalies: chercherAnomalies(dossiers, etat.lecture) });
     setMessage({ texte, avant });
   }
 
-  /** Remet le dossier à l'étape d'avant, même longtemps après. Les autres changements sont gardés. */
+  /** Annule la dernière action du dossier, même longtemps après. Les autres dossiers ne changent pas. */
   function annulerEtape(id: string) {
     const derniere = etat.etapes?.[id]?.at(-1);
     if (!derniere) return;
@@ -107,7 +104,7 @@ export default function Outil({ csvExemple }: { csvExemple: string }) {
     const etapes = { ...etat.etapes, [id]: etat.etapes![id].slice(0, -1) };
     const avant = etat;
     garder({ ...etat, dossiers, etapes, anomalies: chercherAnomalies(dossiers, etat.lecture) });
-    setMessage({ texte: "Étape annulée", avant });
+    setMessage({ texte: "Action annulée", avant });
   }
 
   /** Inverse l'état des cases données. */
