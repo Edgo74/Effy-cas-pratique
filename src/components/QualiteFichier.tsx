@@ -16,6 +16,7 @@ export default function QualiteFichier({ etat, ouvrir, recharger }: {
   ouvrir: (id: string) => void;
   recharger: () => void;
 }) {
+  const client = new Map(etat.dossiers.map((d) => [d.id_dossier, d.client]));
   return (
     <>
       <div className="flex flex-wrap items-start gap-4">
@@ -47,7 +48,7 @@ export default function QualiteFichier({ etat, ouvrir, recharger }: {
                   <div className="flex flex-wrap content-start gap-x-4 gap-y-1">
                     {a.dossiers.slice(0, NUMEROS_MAX).map((d) => (
                       <button key={d} onClick={() => ouvrir(d)} className="text-[15px] text-nuit min-h-8 underline decoration-[#a9a9c0] underline-offset-4 hover:decoration-nuit">
-                        {d}
+                        {client.get(d)} ({d})
                       </button>
                     ))}
                     {a.dossiers.length > NUMEROS_MAX && <span className="py-1 text-[15px]">et {a.dossiers.length - NUMEROS_MAX} autres</span>}

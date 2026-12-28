@@ -190,19 +190,17 @@ export default function Panneau({ dossier: d, dateRef, coches, equipe, fermer, m
             />
           )}
 
-          {!d.charge_de_projets && (
-            <label className="block text-[15px] font-semibold text-nuit">
-              Chargé de projets
-              <select
-                className="champ mt-1 font-normal"
-                value=""
-                onChange={(e) => modifier({ charge_de_projets: e.target.value }, `Dossier attribué à ${e.target.value}`)}
-              >
-                <option value="" disabled>Choisir une personne</option>
-                {equipe.map((n) => <option key={n}>{n}</option>)}
-              </select>
-            </label>
-          )}
+          <label className="block text-[15px] font-semibold text-nuit">
+            Chargé de projets
+            <select
+              className="champ mt-1 font-normal"
+              value={d.charge_de_projets}
+              onChange={(e) => modifier({ charge_de_projets: e.target.value }, `Dossier attribué à ${e.target.value}`)}
+            >
+              {!d.charge_de_projets && <option value="" disabled>Choisir une personne</option>}
+              {equipe.map((n) => <option key={n}>{n}</option>)}
+            </select>
+          </label>
 
           <section>
             <h3 className="text-lg font-bold text-nuit">Le dossier</h3>
@@ -210,7 +208,6 @@ export default function Panneau({ dossier: d, dateRef, coches, equipe, fermer, m
               {[
                 ["Travaux", d.travaux],
                 ["Sous-traitant", d.sous_traitant || "–"],
-                ["Chargé de projets", d.charge_de_projets || "À attribuer"],
                 ["Téléphone", d.telephone || "Absent"],
                 ["E-mail", d.email || "Absent"],
                 ["Dernier échange", d.date_dernier_contact ? `${dateFr(d.date_dernier_contact)}, ${pluriel(d.nb_relances_client, "relance")} en tout` : "–"],

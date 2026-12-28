@@ -242,3 +242,11 @@ describe("pièces lues par l'IA (vraies lectures enregistrées)", () => {
     expect(verdictsSolde(julien, l).solde_materiel.etat).toBe("a_verifier");
   });
 });
+
+describe("retards sans action", () => {
+  it("un dossier en retard sans action a un échange récent avec le client ou l'Anah", () => {
+    const l = imp.dossiers.filter((d) => estActif(d) && (suivi(d, imp.dateRef)?.retard ?? 0) > 0 && !actionDuJour(d, imp.dateRef));
+    expect(l.map((d) => d.client).sort()).toEqual(["Claire Martinez", "Éric Gauthier"]);
+    for (const d of l) expect(d.date_reponse_complements >= "2026-11-16").toBe(true);
+  });
+});

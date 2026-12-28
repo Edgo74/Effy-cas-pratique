@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { actionsGroupees, estActif } from "@/lib/analyse";
+import { actionsGroupees, estActif, suivi } from "@/lib/analyse";
 import { dateFr, euros, pluriel } from "@/lib/dates";
 import { chercherAnomalies, decoder, ecrireCsv, lireCsv, type Import } from "@/lib/import";
 import { CLE_SAUVEGARDE as CLE } from "@/lib/sauvegarde";
@@ -133,6 +133,8 @@ export default function Outil({ csvExemple }: { csvExemple: string }) {
   const groupes = useMemo(() => actionsGroupees(visibles, etat.dateRef, etat.controles), [visibles, etat.dateRef, etat.controles]);
   const nbActions = groupes.reduce((n, g) => n + g.lignes.length, 0);
   const nbRetards = groupes.flatMap((g) => g.lignes).filter((l) => l.suivi.retard > 0).length;
+  // En retard, mais sans action aujourd'hui : client contacté ou réponse envoyée à l'Anah il y a peu (seuils dans regles.ts).
+  const nbAttente = visibles.filter((d) => (suivi(d, etat.dateRef)?.retard ?? 0) > 0).length - nbRetards;
   const soldes = groupes.filter((g) => g.type === "demander_solde" || g.type === "corriger_solde").flatMap((g) => g.lignes);
   const montantSoldes = soldes.reduce((n, l) => n + (l.dossier.montant_mpr_prevu ?? 0), 0);
   const dossierOuvert = etat.dossiers.find((d) => d.id_dossier === ouvert);
@@ -213,6 +215,7 @@ export default function Outil({ csvExemple }: { csvExemple: string }) {
               {soldes.length > 0
                 ? `${pluriel(soldes.length, "chantier est terminé", "chantiers sont terminés")} sans demande de solde : ${euros(montantSoldes)} de prime à réclamer.`
                 : `Sur ${pluriel(visibles.filter(estActif).length, "dossier en cours", "dossiers en cours")}.`}{" "}
+              {nbAttente > 0 && `${pluriel(nbAttente, "autre dossier est", "autres dossiers sont")} en retard, mais on vient de contacter le client ou de répondre à l'Anah. `}
               <span className="text-sourdine">Situation au {dateFr(etat.dateRef)}, date de l&apos;export.</span>
             </p>
             <Aujourdhui dossiers={visibles} groupes={groupes} dateRef={etat.dateRef} montrerCp={!cp} ouvrir={ouvrir} />
