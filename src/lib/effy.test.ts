@@ -84,11 +84,11 @@ describe("fichiers abîmés", () => {
 describe("limites des règles", () => {
   const base = dossier("MPR-2026-0138");
   const type = (d: Partial<typeof base>, ref: string) => actionDuJour({ ...base, ...d }, ref)?.type;
-  it("relance à 7 jours pile, appel à 4 relances pile", () => {
-    const d = { date_dernier_contact: "2026-11-01", nb_relances_client: 3 };
+  it("relance à 7 jours pile, appel à 3 relances pile", () => {
+    const d = { date_dernier_contact: "2026-11-01", nb_relances_client: 2 };
     expect(type(d, "2026-11-07")).toBeUndefined();
     expect(type(d, "2026-11-08")).toBe("relancer");
-    expect(type({ ...d, nb_relances_client: 4 }, "2026-11-08")).toBe("appeler");
+    expect(type({ ...d, nb_relances_client: 3 }, "2026-11-08")).toBe("appeler");
     expect(type({ date_dernier_contact: "" }, "2026-11-08")).toBe("relancer");
   });
   it("en retard le lendemain du délai normal, pas le jour même", () => {
@@ -120,7 +120,7 @@ describe("limites des règles", () => {
   });
   it("met le plus en retard en premier", () => {
     const g = actionsGroupees(imp.dossiers, imp.dateRef, {}).find((x) => x.type === "appeler")!;
-    expect(g.lignes.map((l) => l.suivi.retard)).toEqual([50, 40, 21]);
+    expect(g.lignes.map((l) => l.suivi.retard)).toEqual([50, 40, 21, 4]);
   });
 });
 
@@ -132,7 +132,7 @@ describe("actions du jour", () => {
     expect(type("MPR-2026-0196")).toBe("corriger_solde");
     expect(type("MPR-2026-0184")).toBe("demander_solde");
     expect(type("MPR-2026-0134")).toBe("appeler");
-    expect(type("MPR-2026-0217")).toBe("relancer");
+    expect(type("MPR-2026-0217")).toBe("appeler");
     expect(type("MPR-2026-0138")).toBeUndefined();
     expect(type("MPR-2026-0166")).toBe("complements");
     expect(type("MPR-2026-0106")).toBe("deposer");
