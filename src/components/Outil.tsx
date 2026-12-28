@@ -186,13 +186,13 @@ export default function Outil({ csvExemple }: { csvExemple: string }) {
               }}
             />
           </div>
-          <nav className="-mb-px flex w-full gap-6 overflow-x-auto" aria-label="Pages">
+          <nav className="-mb-px flex w-full gap-3 overflow-x-auto sm:gap-6" aria-label="Pages">
             {ONGLETS.map((o) => (
               <button
                 key={o.id}
                 onClick={() => setOnglet(o.id)}
                 aria-current={onglet === o.id ? "page" : undefined}
-                className={`whitespace-nowrap border-b-4 pb-3 pt-2 text-[15px] font-semibold ${
+                className={`whitespace-nowrap border-b-4 pb-3 pt-2 text-[13.5px] font-semibold sm:text-[15px] ${
                   onglet === o.id ? "border-jaune text-white" : "border-transparent text-white/75 hover:text-white"
                 }`}
               >
